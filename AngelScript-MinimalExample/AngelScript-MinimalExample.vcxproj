@@ -22,7 +22,7 @@
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{6bce2794-4548-4c10-8fa7-1a01bc627fd5}</ProjectGuid>
-    <RootNamespace>AngelScriptMinimalExample</RootNamespace>
+    <RootNamespace>AngelScript-MinimalExample</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />

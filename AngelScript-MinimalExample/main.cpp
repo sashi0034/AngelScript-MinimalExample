@@ -164,10 +164,10 @@ int main()
     std::string moduleName{"my_script/my_script.as"};
 
     int r;
-    r = builder.StartNewModule(engine, moduleName.c_str()) < 0;
+    r = builder.StartNewModule(engine, moduleName.c_str());
     assert(r >= 0);
 
-    r = builder.AddSectionFromFile(moduleName.c_str()) < 0;
+    r = builder.AddSectionFromFile(moduleName.c_str());
     assert(r >=0);
 
     r = builder.BuildModule();

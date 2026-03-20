@@ -8,7 +8,7 @@ class FlagAndVector3 {
     FlagAndVector3(bool flag);
 
     bool flag;
-    Vector3 vector;
+    Vector3 vec;
 
     float manhattan() const;
 
