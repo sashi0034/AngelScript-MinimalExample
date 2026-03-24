@@ -380,11 +380,75 @@ void CSerializedValue::Restore(void *ref, int typeId)
 
 			if( ctype->GetFactoryCount() == 0 )
 			{
-				// There are no factories, so assume the same pointer is going to be used
-				m_children[0]->m_restorePtr = m_handlePtr;
+				// <-- LOCAL MODIFICATION BEGIN
+				bool isHooked = false;
+				
+				// If the type is a funcdef (function pointer or delegate), try to re-hook it to the new module 
+				// to avoid referring to discarded module's functions.
+				if( (ctype->GetFlags() & asOBJ_FUNCDEF) && m_handlePtr )
+				{
+					asIScriptFunction *oldFunc = reinterpret_cast<asIScriptFunction*>(m_handlePtr);
+					bool isDelegate = oldFunc->GetFuncType() == asFUNC_DELEGATE;
+					asIScriptFunction *targetFunc = isDelegate ? oldFunc->GetDelegateFunction() : oldFunc;
 
-				// Increase the refCount for the object as it will be released upon clean-up
-				m_serializer->m_engine->AddRefScriptObject(m_handlePtr, ctype);
+					if( targetFunc && targetFunc->GetFuncType() == asFUNC_SCRIPT )
+					{
+						asIScriptFunction *replacement = 0;
+						
+						// Find replacement function in the new module by its original declaration
+						if( targetFunc->GetObjectType() )
+						{
+							// Class method: search within the matching class type in the new module
+							asITypeInfo *newType = m_serializer->m_mod->GetTypeInfoByName(targetFunc->GetObjectName());
+							if( newType )
+								replacement = newType->GetMethodByDecl(targetFunc->GetDeclaration(false, false, false));
+						}
+						else
+						{
+							// Global function: search by its full declaration including namespace
+							replacement = m_serializer->m_mod->GetFunctionByDecl(targetFunc->GetDeclaration(false, true, false));
+						}
+
+						// If successfully found in the new module, hook it up
+						if( replacement )
+						{
+							if( isDelegate )
+							{
+								// For delegates, we need to bind the new function to the restored object
+								void *oldObj = oldFunc->GetDelegateObject();
+								void *newObj = m_serializer->GetPointerToRestoredObject(oldObj);
+								if( !newObj ) 
+									newObj = oldObj;
+
+								// Create Delegate handles AddRef internally
+								asIScriptFunction *newDelegate = m_serializer->m_engine->CreateDelegate(replacement, newObj);
+								if( newDelegate )
+								{
+									m_children[0]->m_restorePtr = newDelegate;
+									isHooked = true;
+								}
+							}
+							else
+							{
+								// Standard function pointer substitution
+								m_children[0]->m_restorePtr = replacement;
+								m_serializer->m_engine->AddRefScriptObject(replacement, ctype);
+								isHooked = true;
+							}
+						}
+					}
+				}
+
+				// If hooking failed (e.g., signature changed / function removed), fallback to standard behaviour
+				if( !isHooked )
+				// <-- LOCAL MODIFICATION END
+				{
+					// There are no factories, so assume the same pointer is going to be used
+					m_children[0]->m_restorePtr = m_handlePtr;
+
+					// Increase the refCount for the object as it will be released upon clean-up
+					m_serializer->m_engine->AddRefScriptObject(m_handlePtr, ctype);
+				}
 			}
 			else
 			{
